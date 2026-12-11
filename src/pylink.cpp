@@ -55,7 +55,9 @@ static PyObject *compress(PyObject *self, PyObject *args)
         return PyErr_NoMemory();
 
     // compress
+    Py_BEGIN_ALLOW_THREADS
     Func(data, buf, width * height / 16, width);
+    Py_END_ALLOW_THREADS
 
     // return
     PyObject *res = Py_BuildValue("y#", buf, buf_size);
@@ -152,7 +154,9 @@ static PyObject *decompress(PyObject *self, PyObject *args)
         return PyErr_NoMemory();
     }
 
+    Py_BEGIN_ALLOW_THREADS
     DecompressFunc((const uint64_t *)data, decodedData, width, height);
+    Py_END_ALLOW_THREADS
 
     return res;
 }
