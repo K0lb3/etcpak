@@ -9,12 +9,13 @@ jobs:
     runs-on: ubuntu-latest
     environment: release
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
+          lfs: true
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.x'
 
@@ -24,7 +25,7 @@ jobs:
       - name: Install sdist
         run: pip install dist/*.tar.gz
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: "sdist"
           path: dist/*.tar.gz
@@ -40,16 +41,17 @@ jobs:
         os: [windows-latest, macos-latest]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
+          lfs: true
       
       - name: Build wheels
-        uses: joerick/cibuildwheel@v2.21.2
+        uses: joerick/cibuildwheel@v4.3
         env:
           CIBW_TEST_SKIP: "*"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: "${{ matrix.os }}"
           path: ./wheelhouse/*.whl
@@ -61,18 +63,18 @@ jobs:
     environment: release
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
 
       - name: Build wheels
-        uses: joerick/cibuildwheel@v2.21.2
+        uses: joerick/cibuildwheel@4.3
         env:
           CIBW_ENVIRONMENT_LINUX: CFLAGS="-D_mm256_cvtsi256_si32(x)=_mm256_extract_epi32((x),0)"
           CIBW_SKIP: "*aarch64 *ppc64le *s390x *armv7l *-musllinux*"
           CIBW_TEST_SKIP: "*"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: "wheels_manylinux"
           path: ./wheelhouse/*.whl
@@ -84,17 +86,17 @@ jobs:
     environment: release
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
 
       - name: Build wheels
-        uses: joerick/cibuildwheel@v2.21.2
+        uses: joerick/cibuildwheel@v4.3
         env:
           CIBW_SKIP: "*aarch64 *ppc64le *s390x *armv7l *-manylinux*"
           CIBW_TEST_SKIP: "*"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: "wheels_musllinux"
           path: ./wheelhouse/*.whl
@@ -106,7 +108,7 @@ jobs:
     environment: release
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
 
@@ -116,12 +118,12 @@ jobs:
           platforms: all
 
       - name: Build wheels
-        uses: joerick/cibuildwheel@v2.21.2
+        uses: joerick/cibuildwheel@v4.3
         env:
           CIBW_SKIP: "*x86_64 *i686"
           CIBW_TEST_SKIP: "*"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: "wheels_qemu"
           path: ./wheelhouse/*.whl
@@ -136,7 +138,7 @@ jobs:
     permissions:
         id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
