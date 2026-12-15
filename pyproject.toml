@@ -1,9 +1,5 @@
 [build-system]
-requires = [
-    "setuptools<72.2.0", # pp38 fails with higher setuptools
-    "wheel",
-    "archspec >= 0.2",
-]
+requires = ["setuptools", "wheel", "archspec >= 0.2"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -27,6 +23,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Multimedia :: Graphics",
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
@@ -42,17 +39,20 @@ version = { attr = "etcpak.__version__" }
 
 [tool.cibuildwheel.linux]
 archs = ["x86_64", "i686", "aarch64", "ppc64le", "s390x", "armv7l"]
-build = "cp37-* pp3*"
+build = "cp37-*"
 
 [tool.cibuildwheel.macos]
 archs = ["x86_64", "arm64"]
-build = "cp37-macosx_x86_64 cp38-macosx_arm64 pp3*"
+build = "cp37-macosx_x86_64 cp38-macosx_arm64"
 before-build = "pip install delocate"
 repair-wheel-command = "delocate-wheel -w {dest_dir} -v {wheel}"
 
 [tool.cibuildwheel.windows]
-archs = ["AMD64", "x86"] # "ARM64" issues due to uint32x4_t and int64x2_t not having [] accessors
-build = "cp37-win_amd64 cp37-win32 cp39-win_arm64 pp3*"
+archs = [
+    "AMD64",
+    "x86",
+] # "ARM64" issues due to uint32x4_t and int64x2_t not having [] accessors
+build = "cp37-win_amd64 cp37-win32 cp39-win_arm64"
 
 # tests
 [project.optional-dependencies]
@@ -62,6 +62,8 @@ tests = [
     "imagehash >=4.3.1",
     "texture2ddecoder",
 ]
+
+dev = ["etcpak[tests]", "setuptools", "wheel", "ruff"]
 
 [tool.ruff]
 include = ["pyproject.toml", "etcpak/*.py", "etcpak/*.pyi", "tests/*.py"]
