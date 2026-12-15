@@ -128,6 +128,15 @@ static PyObject *compress_bc7(PyObject *self, PyObject *args)
  */
 #include "Decode.hpp"
 
+void DecodeR(const uint64_t* src, uint32_t* dst, int32_t width, int32_t height){
+    DecodeR(src, dst, width, height, false);
+}
+
+void DecodeRG(const uint64_t* src, uint32_t* dst, int32_t width, int32_t height){
+    DecodeRG(src, dst, width, height, false);
+}
+
+
 template <void (*DecompressFunc)(const uint64_t *src, uint32_t *dst, int32_t width, int32_t height)>
 static PyObject *decompress(PyObject *self, PyObject *args)
 {
