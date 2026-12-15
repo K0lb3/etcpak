@@ -1,4 +1,6 @@
 from __future__ import annotations
+import re
+import subprocess
 
 import os
 from typing import List
@@ -49,6 +51,7 @@ ETCPAK_HEADERS = [
     "Vector.hpp",
 ]
 
+
 class BuildConfig:
     __SSE4_1__: bool = False
     __AVX2__: bool = False
@@ -62,21 +65,20 @@ class BuildConfig:
     def __init__(self, **kwargs):
         for key, value in kwargs.items():
             setattr(self, key, value)
-    
+
     def items(self):
         return self.__dict__.items()
 
+
 configs = {
     "sse41": BuildConfig(
-        __SSE4_1__=True,
-        msvc_flags=["/arch:SSE4.1"],
-        unix_flags=["-msse4.1"]
+        __SSE4_1__=True, msvc_flags=["/arch:SSE4.1"], unix_flags=["-msse4.1"]
     ),
     "avx2": BuildConfig(
         __SSE4_1__=True,
         __AVX2__=True,
         msvc_flags=["/arch:AVX2"],
-        unix_flags=["-msse4.1", "-mfma", "-mbmi", "-mavx2"]
+        unix_flags=["-msse4.1", "-mfma", "-mbmi", "-mavx2"],
     ),
     "avx512": BuildConfig(
         __SSE4_1__=True,
@@ -84,12 +86,35 @@ configs = {
         __AVX512BW__=True,
         __AVX512VL__=True,
         msvc_flags=["/arch:AVX512"],
-        unix_flags=["-msse4.1", "-mfma", "-mbmi", "-mavx2", "-mavx512vl", "-mavx512bw", "-mavx512dq", "-mavx512f"]
+        unix_flags=[
+            "-msse4.1",
+            "-mfma",
+            "-mbmi",
+            "-mavx2",
+            "-mavx512vl",
+            "-mavx512bw",
+            "-mavx512dq",
+            "-mavx512f",
+        ],
     ),
     "neon": BuildConfig(
         __ARM_NEON=True,
-    )
+    ),
 }
+
+
+def get_unix_compiler_version(compiler):
+    res = subprocess.run(
+        [compiler.compiler[0], "-v"],
+        capture_output=True,
+    )
+    # for some reason g++ and clang++ return this as error
+    text = (res.stdout or res.stderr).decode("utf-8")
+    version = re.search(r"version\s+(\d+)\.", text)
+    if version is None:
+        raise Exception("Failed to determine compiler version")
+    version = int(version.group(1))
+    return version
 
 
 class CustomBuildExt(build_ext):
@@ -111,8 +136,13 @@ class CustomBuildExt(build_ext):
             extra_link_args = ["/LTCG:incremental"]
             msvc = True
         else:
+            std_ver = "c++20"
+            if self.compiler.compiler_type == "unix":
+                version = get_unix_compiler_version(self.compiler)
+                if version < 10:
+                    std_ver = "c++2a"
             extra_compile_args = [
-                "-std=c++20",
+                f"-std={std_ver}",
                 "-flto",
             ]
             extra_link_args = ["-flto"]
@@ -138,7 +168,9 @@ class CustomBuildExt(build_ext):
                         ETCPAKExtension("avx512", configs["avx512"]),
                     ]
                 )
-            elif "avx512bw" in local_host.features and "avx512vl" in local_host.features:
+            elif (
+                "avx512bw" in local_host.features and "avx512vl" in local_host.features
+            ):
                 self.extensions.append(ETCPAKExtension("avx512", configs["avx512"]))
             elif "avx2" in local_host.features:
                 self.extensions.append(ETCPAKExtension("avx2", configs["avx2"]))
@@ -163,7 +195,7 @@ class CustomBuildExt(build_ext):
                 ext.extra_compile_args.extend(build_config.msvc_flags)
             else:
                 ext.extra_compile_args.extend(build_config.unix_flags)
-            
+
             for key, value in build_config.items():
                 if key.startswith("__"):
                     if value:
@@ -172,7 +204,6 @@ class CustomBuildExt(build_ext):
                         ext.undef_macros.append(key)
 
         super().build_extensions()
-
 
 
 class ETCPAKExtension(Extension):
@@ -184,15 +215,12 @@ class ETCPAKExtension(Extension):
         super().__init__(
             f"etcpak.{module_name}",
             sources=[
-            "src/pylink.cpp",
-            *[f"src/etcpak/{src}" for src in ETCPAK_SOURCES],
+                "src/pylink.cpp",
+                *[f"src/etcpak/{src}" for src in ETCPAK_SOURCES],
             ],
             depends=[
                 "src/pybc7params.hpp",
-                *[
-                    f"src/etcpak/{header}"
-                    for header in ETCPAK_HEADERS
-                ],
+                *[f"src/etcpak/{header}" for header in ETCPAK_HEADERS],
             ],
             include_dirs=["src/etcpak"],
             language="c++",
@@ -213,7 +241,6 @@ class ETCPAKExtension(Extension):
         self.build_config = build_config
 
 
-
 class bdist_wheel_abi3(bdist_wheel):
     def get_tag(self):
         python, abi, plat = super().get_tag()
@@ -223,6 +250,7 @@ class bdist_wheel_abi3(bdist_wheel):
             return "cp37", "abi3", plat
 
         return python, abi, plat
+
 
 setup(
     name="etcpak",
